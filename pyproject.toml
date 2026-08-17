@@ -8,5 +8,7 @@ dependencies = [
     "asyncio>=4.0.0",
     "crawl4ai>=0.9.2",
     "ipykernel>=7.3.0",
+    "pandas>=3.0.5",
     "playwright>=1.62.0",
+    "pyarrow>=25.0.1",
 ]
