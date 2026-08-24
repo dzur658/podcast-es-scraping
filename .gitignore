@@ -220,3 +220,4 @@ __marimo__/
 # ignore all data
 *.jsonl
 *.parquet
+*.xml
