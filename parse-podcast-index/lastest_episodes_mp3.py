@@ -67,7 +67,6 @@ def parse_rss_feeds(xml_paths, num_episodes=200):
 
         for counter, episode in enumerate(root.findall("channel")[0].findall("item")[:num_episodes]):  # Get the latest num_episodes episodes
             title = episode.findall("title")[0].text if episode.findall("title") else "Unknown Title"
-            pub_date = episode.findall("pubDate")[0].text
             mp3_url = episode.findall("enclosure")[0].attrib.get("url")
             itunes_duration = parse_duration(episode.findall("{*}duration")[0].text)
 
