@@ -19,7 +19,7 @@ USER_AGENT = "ES Podcast Indexer"
 # path to the spotify data file
 spotify_data = "./crawl-spotify-charts/data/es_spotify_charts.jsonl"
 
-def search_podcast_index(query):
+def search_podcast_index(query, author):
     api_query = query.replace(" ", "+")
 
     url = "https://api.podcastindex.org/api/1.0/search/bytitle?q=" + api_query
@@ -43,9 +43,14 @@ def search_podcast_index(query):
     if r.status_code == 200:
         # print(f"Received response for query: {query}")
         json_response = json.loads(r.text)
-        rss_url = json_response.get("feeds")[0].get("url") if json_response.get("feeds") else None
-        podcast_language = json_response.get("feeds")[0].get("language") if json_response.get("feeds") else None
-        return (rss_url, podcast_language)
+
+        for show in json_response.get("feeds"):
+            if show.get("author").lower() == author.lower():
+                rss_url = show.get("url")
+                podcast_language = show.get("language")
+                return (rss_url, podcast_language)
+        print(f"Author did not match for show {query}. Correct show not found.")
+        return (None, None)
     else:
         print(f"Failed to fetch data for query: {query}. Status code: {r.status_code}")
         # print(r.text)
@@ -70,11 +75,13 @@ def main():
             # top 100 in the country
             for podcast in tqdm(podcasts):
                 podcast_title = podcast.get("podcast_name")
+                podcast_author = podcast.get("author")
                 # print(f"Searching for podcast: {podcast_title}")
-                rss_url, podcast_language = search_podcast_index(podcast_title)
+                rss_url, podcast_language = search_podcast_index(podcast_title, podcast_author)
                 podcast_df = pd.concat([podcast_df, pd.DataFrame({'country': [country], 'language': [podcast_language], 'podcast_title': [podcast_title], 'rss_url': [rss_url if rss_url != None else "None"]})], ignore_index=True)
                 # 2 second backoff
                 time.sleep(2)
+
     
     print("Finished searching for all podcasts.")
     print("Podcasts missing RSS URLs:")
@@ -103,10 +110,10 @@ def main():
     print("Remaining dialects:")
     print(pd.unique(export_df['language']))
 
-    print("Total podcast titles exported to parquet:")
-    print(export_df['rss_url'].count())
+    final_export_df = export_df.drop_duplicates(subset=['podcast_title'])
+    print(f"Exporting {len(final_export_df['rss_url'])} unique podcasts to parquet...")
 
-    export_df.to_parquet(export_path, index=False)
+    final_export_df.to_parquet(export_path, index=False)
     print("Exported to podcast_rss_feeds.parquet")
 
 if __name__ == "__main__":
