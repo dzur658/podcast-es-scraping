@@ -49,7 +49,6 @@ def search_podcast_index(query, author):
                 rss_url = show.get("url")
                 podcast_language = show.get("language")
                 return (rss_url, podcast_language)
-        print(f"Author did not match for show {query}. Correct show not found.")
         return (None, None)
     else:
         print(f"Failed to fetch data for query: {query}. Status code: {r.status_code}")
